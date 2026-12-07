@@ -23,6 +23,7 @@ from annotation_logic import (
     sheet_with_answers,
     to_csv_bytes,
 )
+from guidelines import render_guidelines
 
 st.set_page_config(
     page_title="Topic-swap pair validation",
@@ -40,23 +41,22 @@ st.session_state.setdefault("goto_number", 1)
 
 QUESTIONS = {
     "stance": (
-        "1. Does the claim clearly take the stated stance under **both** topics?",
-        "Yes only if a reasonable reader would say, without hesitation, that the claim argues as "
-        "stated under the original topic AND as stated under the alternative topic. No if under "
-        "either topic the claim could be neutral, off-topic, on the same side, or only arguably "
-        "on the stated side.",
+        "1. Are **both** \"because\" sentences above clear, sensible arguments?",
+        "Yes only if the claim clearly argues the stated side on the original topic AND on the "
+        "alternative topic. No if, for either topic, the claim is off-topic, neutral, on the "
+        "same side for both, or only arguably on the stated side. When in doubt, answer No.",
     ),
     "natural": (
-        "2. Is the alternative topic a natural debate topic?",
-        "Yes if it reads like a motion someone could really propose for a debate "
-        '("This house would ..."). No if it is ungrammatical, absurd, or only makes sense as a '
-        "way to flip this particular claim.",
+        "2. Does the alternative topic sound like a real debate proposal?",
+        "Yes if people could really propose and debate it. No if it is ungrammatical, absurd, "
+        "or looks made up only to flip this claim. A little clumsy but understandable is fine.",
     ),
     "negation": (
-        "3. Is the alternative topic free of plain negation?",
-        'Yes if it is NOT just the original topic with "not", "no", "never", "n\'t" or '
-        '"should not" added or removed (or a one-word paraphrase of that). A word with the '
-        "opposite meaning, such as ban / legalize or expand / phase out, is fine.",
+        "3. Is the alternative topic more than the original topic with a \"not\"?",
+        'Answer No if it is just the original topic with "not", "no", "never", "n\'t" or '
+        '"should not" added or removed, or a word that only means "not" (such as "refrain '
+        'from"). Answer Yes for a different action or an opposite word, such as ban / legalize '
+        "or expand / phase out.",
     ),
 }
 BadgeColor = Literal["green", "red", "gray"]
@@ -138,77 +138,18 @@ def go_to_next_open() -> None:
 
 
 # ---------------------------------------------------------------- pieces of the page
-def render_guidelines() -> None:
-    """The annotation guidelines, with invented examples (not from the sheet)."""
-    st.markdown(
-        """
-Each item shows **one claim** and **two debate topics**:
-
-* the **original topic (T)**, with the stance the claim takes towards it (for or against), and
-* an **alternative topic (T')**, with the stance the claim *should* take towards it.
-
-The stance under T' is always the opposite of the stance under T. Your job is to check whether
-the alternative topic really works. Answer three checks; the item is **valid (y)** only if all
-three are *Yes*. As soon as one check is *No*, the item is **invalid (n)**.
-
-Judge the claim **as it is written**. Do not edit anything and do not try to repair a bad
-alternative topic; an invalid item is simply dropped.
-"""
-    )
-    with st.container(border=True):
-        st.markdown("**Check 1: opposite stance**")
-        st.markdown(
-            "Under T the claim must clearly take the stance shown for T, and under T' it must "
-            "clearly take the stance shown for T'. Answer *No* if under either topic the claim "
-            "could be neutral, off-topic, on the same side under both topics, or if the stance "
-            "is only arguable. When in doubt, answer *No*."
-        )
-    with st.container(border=True):
-        st.markdown("**Check 2: natural topic**")
-        st.markdown(
-            "T' must read like a debate motion someone could propose, in the style of the "
-            "original topics (\"This house would ...\", \"This house believes that ...\"). "
-            "Answer *No* if it is ungrammatical, absurd, or only makes sense as a way to flip "
-            "this claim."
-        )
-    with st.container(border=True):
-        st.markdown("**Check 3: no plain negation**")
-        st.markdown(
-            "T' must not be T with \"not\", \"no\", \"never\", \"n't\" or \"should not\" added "
-            "or removed, and not a one-word paraphrase of such a negation. A word with the "
-            "opposite meaning is allowed (ban / legalize, expand / phase out, "
-            "strengthen / abolish)."
-        )
-
-    st.subheader("Examples (invented)")
-    st.markdown('Claim: *"Smoking causes lung cancer."* Original topic T: '
-                '*"This house would ban smoking in public places"*, claim is **for** T.')
-    examples = pd.DataFrame(
-        [
-            ["This house would subsidize tobacco farming", "against", "y", ""],
-            ["This house would not ban smoking in public places", "against", "n", "negation"],
-            ["This house would promote lung cancer", "against", "n", "unnatural"],
-            ["This house would raise taxes on sugary drinks", "against", "n", "stance (off-topic)"],
-        ],
-        columns=["Alternative topic T'", "Claim should be", "Valid", "Reason"],
-    )
-    st.table(
-        examples,
-        hide_index=True,
-        alt="Four invented alternative topics: one valid, and one invalid example each for "
-        "negation, an unnatural topic, and an unclear stance.",
-    )
-    st.markdown(
-        "The app writes the reason for you: `stance`, `unnatural` or `negation` for each check "
-        "answered *No*. Use the optional comment for anything else worth knowing."
-    )
-
-
 def stance_badge(stance: str, topic_label: str) -> None:
     """A badge with icon and words, so the stance is not shown by color alone."""
     word, verb, color, icon = STANCE_WORDS.get(stance, (stance, stance, "gray", None))
     st.badge(f"The claim argues {word} this topic ({verb} it): {stance}", icon=icon, color=color)
     st.caption(topic_label)
+
+
+def because_sentence(stance: str, topic: str, claim: str) -> str:
+    """The "because" test as Markdown: 'I am for/against "<topic>", because <claim>.'"""
+    word = STANCE_WORDS.get(stance, (stance,))[0]
+    claim_text = claim.strip().rstrip(".")
+    return f'*I am **{word}** "{md_escape(topic)}", because {md_escape(claim_text)}\\.*'
 
 
 def render_item(df: pd.DataFrame, answers: dict[str, Answer]) -> None:
@@ -234,15 +175,22 @@ def render_item(df: pd.DataFrame, answers: dict[str, Answer]) -> None:
 
     col_t, col_tp = st.columns(2)
     with col_t, st.container(border=True, height="stretch"):
-        st.caption("Original topic (T)")
+        st.caption("Original topic")
         st.markdown(f"**{md_escape(row['T'])}**")
-        stance_badge(row["stance_T"], "Stance from the dataset.")
+        stance_badge(row["stance_T"], "The side the claim takes on this topic.")
     with col_tp, st.container(border=True, height="stretch"):
-        st.caption("Alternative topic (T')")
+        st.caption("Alternative topic (the one you check)")
         st.markdown(f"**{md_escape(row['T_prime'])}**")
-        stance_badge(row["stance_T_prime"], "Stance the claim should take here.")
+        stance_badge(row["stance_T_prime"], "The side the claim should take on this topic.")
+
+    with st.container(border=True):
+        st.markdown("**The \"because\" test.** Do both sentences sound like sensible arguments?")
+        st.markdown("Original topic: " + because_sentence(row["stance_T"], row["T"], row["claim"]))
+        st.markdown("Alternative topic: "
+                    + because_sentence(row["stance_T_prime"], row["T_prime"], row["claim"]))
 
     st.markdown("##### Checks")
+    st.caption("Hover over the question mark for details. The Guidelines tab has examples.")
     for key, _, _ in CHECKS:
         wkey = f"chk_{key}_{pid}"
         if wkey not in st.session_state:  # restore after the user moved to another item
@@ -361,15 +309,17 @@ st.title("Validating topic-swap pairs")
 
 if st.session_state.sheet is None:
     st.markdown(
-        "This tool helps you check pairs of debate topics for a research study on how language "
-        "models recognize the stance of an argument. It takes about 20 to 30 seconds per item."
+        "Thank you for helping! This tool asks you to check short debate items for a research "
+        "study on how language models understand arguments. No background in argumentation or "
+        "debating is needed: if you read English fluently, you can do this. It takes about 20 to "
+        "40 seconds per item."
     )
     with st.container(border=True):
         st.markdown(
             """
 **How it works**
 
-1. Read the guidelines below (about five minutes).
+1. Read the guidelines below and try the practice items (about ten minutes).
 2. Upload the CSV file you received, using the sidebar on the left.
 3. Answer three checks for every item. Your answers are saved as you click.
 4. Download the filled file from the sidebar and send it back unchanged in name and format.

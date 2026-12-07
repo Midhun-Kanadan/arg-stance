@@ -11,12 +11,14 @@ answers in their browser session only. Nothing is stored on the server.
 ## For annotators
 
 1. Open the app link you received.
-2. Read the guidelines on the start page (about five minutes).
+2. Read the guidelines on the start page and try the four practice items (about ten minutes).
+   No background in argumentation is needed.
 3. Upload the CSV file you received (sidebar, "Upload your validation sheet").
 4. For every item, answer the three checks:
-   1. Does the claim clearly take the stated stance under both topics?
-   2. Is the alternative topic a natural debate topic?
-   3. Is the alternative topic free of plain negation ("not", "no", "never", ... added or removed)?
+   1. Are both "because" sentences ("I am for / against [topic], because [claim].") clear,
+      sensible arguments?
+   2. Does the alternative topic sound like a real debate proposal?
+   3. Is the alternative topic more than the original topic with a "not"?
 
    The item is valid (y) only if all three are Yes. One No makes it invalid (n), and the app
    writes the failed check as the reason (`stance`, `unnatural`, `negation`). You can add a comment.

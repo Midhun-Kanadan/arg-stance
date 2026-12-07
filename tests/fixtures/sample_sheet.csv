@@ -1,4 +1,4 @@
 pair_id,pair_type,claim,T,stance_T,T_prime,stance_T_prime,valid (y/n),comment
 X001,I,Smoking causes lung cancer,This house would ban smoking in public places,PRO,This house would subsidize tobacco farming,CON,,
 X002,C,"Prices rose by 2–3% after the ""reform"" ($5 per item)",This house would expand the reform,CON,This house would phase out the reform,PRO,,
-X003,C,Exercise *improves* health,This house would make physical education compulsory,PRO,This house would make physical education optional,CON,,
+X003,C,Cycling *improves* health,This house would build more bike lanes,PRO,This house would remove bike lanes,CON,,

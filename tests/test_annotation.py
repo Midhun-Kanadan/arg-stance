@@ -100,6 +100,8 @@ def test_app_without_file_shows_guidelines() -> None:
     assert not at.exception
     assert at.title[0].value == "Validating topic-swap pairs"
     assert any(h.value == "Guidelines" for h in at.header)
+    assert len(at.expander) == 4  # practice items with hidden answers
+    assert any(s.value == "5. Practice" for s in at.subheader)
 
 
 def test_app_annotate_and_navigate() -> None:
@@ -108,6 +110,8 @@ def test_app_annotate_and_navigate() -> None:
     assert "Smoking causes lung cancer" in at.markdown[0].value or any(
         "Smoking causes lung cancer" in m.value for m in at.markdown
     )
+    assert any('I am **against** "This house would subsidize tobacco farming", because Smoking '
+               "causes lung cancer" in m.value for m in at.markdown)
     for key in ("stance", "natural", "negation"):
         at.button_group(key=f"chk_{key}_X001").set_value(YES).run()
     assert not at.exception
