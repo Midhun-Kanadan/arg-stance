@@ -1,0 +1,8 @@
+# Never commit annotation sheets or results: the app takes them as uploads.
+*.csv
+!tests/fixtures/*.csv
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.streamlit/secrets.toml
